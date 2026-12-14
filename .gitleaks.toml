@@ -1,0 +1,12 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Falso positivo de teste offline com chave sintetica em test_model_router.py (PR #50)"
+commits = [
+  "98f02f7197c7fb2285a428b425b1324f8cbb8e6f",
+  "a0ec26e5e9d4689d437cf9a6552fa31f013a3447",
+]
+paths = [
+  '''tools/knowledge-extractor/tests/test_model_router\.py''',
+]

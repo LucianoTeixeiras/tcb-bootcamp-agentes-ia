@@ -1,0 +1,212 @@
+# Catálogo estratégico explícito de modelos do knowledge-extractor (SPEC-LRT-10 / ADR-001).
+# Nunca grave segredos, tokens, API keys ou URLs privadas neste arquivo;
+# ele referencia apenas os NOMES das variáveis de ambiente definidas no .env.
+
+version: 1
+
+defaults:
+  strategy: priority              # "priority" (cascata determinística padrão) | "weighted" (legado LRT-07)
+  privacy: strict                 # "strict" (bloqueia allow_training e envia deny) | "allow-training"
+  allow_paid: false               # false = zero custo por padrão (bloqueia rotas paid: true)
+  max_cost_usd: 0.00              # teto financeiro quando allow_paid=true
+  cooldown_minutes: 10
+  retries: 2
+  backoff_seconds: 3
+  preflight_timeout_seconds: 1.5
+
+roles:
+  executor-free:
+    description: "Rotas gratuitas, SLMs locais e agregadores FreeLLM para volume em lote."
+  executor-low-cost:
+    description: "Modelos rápidos de alta fidelidade técnica orientados por prompt estruturado."
+  thinking:
+    description: "Modelos de raciocínio profundo reservados para arbitragem complexa."
+  reviewer:
+    description: "Portão transversal de verificação de qualidade (ex.: LLM-judge SPEC-LRT-09/B-16)."
+
+providers:
+  gemini:
+    driver: google-genai
+    api_key_env: GEMINI_API_KEY
+    api_keys_pool_env: GEMINI_API_KEYS
+    model_override_env: GEMINI_MODEL
+    local_healthcheck: false
+  omniroute:
+    driver: openai-compatible
+    base_url_env: OMNIROUTE_BASE_URL
+    api_key_env: OMNIROUTE_API_KEY
+    local_healthcheck: true
+  ninerouter:
+    driver: openai-compatible
+    base_url_env: NINEROUTER_BASE_URL
+    api_key_env: NINEROUTER_API_KEY
+    local_healthcheck: true
+  freellm:
+    driver: openai-compatible
+    base_url_env: FREELLM_BASE_URL
+    api_key_env: FREELLM_API_KEY
+    local_healthcheck: true
+  openrouter:
+    driver: openrouter
+    default_base_url: "https://openrouter.ai/api/v1"
+    api_key_env: OPENROUTER_API_KEY
+    local_healthcheck: false
+  ollama:
+    driver: ollama
+    base_url_env: OLLAMA_BASE_URL
+    default_base_url: "http://localhost:11434"
+    model_override_env: OLLAMA_MODEL
+    local_healthcheck: true
+
+tasks:
+  synthesis_vision:
+    - provider: gemini
+      model: gemini-3.5-flash
+      role: executor-low-cost
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 45
+    - provider: gemini
+      model: gemini-3.5-flash-lite
+      role: executor-free
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 25
+    - provider: omniroute
+      model: auto/best-vision
+      role: executor-free
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 15
+    - provider: freellm
+      model: qwen3-vl-235b-a22b-instruct
+      role: executor-free
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 20
+    - provider: freellm
+      model: qwen3.5-omni-flash
+      role: executor-free
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 15
+    - provider: freellm
+      model: glm-5v-turbo
+      role: executor-free
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 15
+    - provider: freellm
+      model: auto
+      role: executor-free
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 10
+    - provider: openrouter
+      model: google/gemma-4-26b-a4b-it:free
+      role: executor-free
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 10
+
+  synthesis_text:
+    - provider: omniroute
+      model: auto/best-fast
+      role: executor-free
+      vision: false
+      paid: false
+      allow_training: false
+      weight: 20
+    - provider: freellm
+      model: auto
+      role: executor-free
+      vision: false
+      paid: false
+      allow_training: false
+      weight: 20
+    - provider: freellm
+      model: glm-5.3-flash
+      role: executor-free
+      vision: false
+      paid: false
+      allow_training: false
+      weight: 15
+    - provider: ninerouter
+      model: auto
+      role: executor-free
+      vision: false
+      paid: false
+      allow_training: false
+      weight: 15
+    - provider: openrouter
+      model: qwen/qwen3-coder:free
+      role: executor-free
+      vision: false
+      paid: false
+      allow_training: false
+      weight: 10
+    - provider: ollama
+      model: qwen2.5:7b-instruct
+      role: executor-free
+      vision: false
+      paid: false
+      allow_training: false
+      weight: 5
+
+  figure_curation:
+    - provider: gemini
+      model: gemini-3.5-flash-lite
+      role: executor-free
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 50
+    - provider: gemini
+      model: gemini-3.5-flash
+      role: executor-low-cost
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 30
+    - provider: omniroute
+      model: auto/best-vision
+      role: executor-free
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 15
+    - provider: freellm
+      model: qwen3-vl-235b-a22b-instruct
+      role: executor-free
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 15
+    - provider: freellm
+      model: auto
+      role: executor-free
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 10
+    - provider: openrouter
+      model: google/gemma-4-26b-a4b-it:free
+      role: executor-free
+      vision: true
+      paid: false
+      allow_training: false
+      weight: 5
+
+  transcription:
+    gpu_model: large-v3
+    cpu_model: small
+    gpu_compute_type: float16
+    cpu_compute_type: int8

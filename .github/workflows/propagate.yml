@@ -1,0 +1,98 @@
+name: Propagar versão do extractor
+
+# Ao publicar uma tag vX.Y.Z no template, abre um PR de bump em cada repo
+# derivado listado em .github/derived-repos.txt. NUNCA faz merge (sem auto-merge).
+# Requer o secret DERIVED_REPOS_TOKEN (fine-grained PAT restrito aos repos da
+# lista, permissões Contents: write e Pull requests: write). Ver docs/PROPAGACAO.md.
+#
+# Reconhece a dependência nas duas formas que o uv grava no pyproject.toml do
+# derivado (em tools/knowledge-extractor/ ou na raiz):
+#   - `uv add 'knowledge-extractor @ git+…/learning-repository-template@vX#subdirectory=…'`
+#     vira `[tool.uv.sources] … rev = "vX"` (forma gerada pelo uv; a documentada);
+#   - ou o texto `…learning-repository-template@vX` direto em `dependencies`.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag a propagar (ex.: v1.0.0)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.DERIVED_REPOS_TOKEN }}
+      OWNER: ${{ github.repository_owner }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Verificar secret
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret DERIVED_REPOS_TOKEN ausente. Ver docs/PROPAGACAO.md."; exit 1
+          fi
+      - name: Permitir que o uv leia o template (privado) no uv lock
+        env:
+          TEMPLATE_TOKEN: ${{ github.token }}
+        run: |
+          # O PAT cobre só os derivados; para resolver a dependência git o `uv lock`
+          # precisa ler o próprio template, então usamos o token do job (Contents: read).
+          git config --global \
+            "url.https://x-access-token:${TEMPLATE_TOKEN}@github.com/${GITHUB_REPOSITORY}.insteadOf" \
+            "https://github.com/${GITHUB_REPOSITORY}"
+          # Também para URLs com ".git" no fim.
+          git config --global \
+            "url.https://x-access-token:${TEMPLATE_TOKEN}@github.com/${GITHUB_REPOSITORY}.git.insteadOf" \
+            "https://github.com/${GITHUB_REPOSITORY}.git"
+      - name: Abrir PRs de bump
+        run: |
+          set -u
+          git config --global user.name "knowledge-extractor-bot"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="chore/knowledge-extractor-${TAG}"
+          grep -vE '^\s*(#|$)' .github/derived-repos.txt | while read -r repo; do
+            echo "::group::${OWNER}/${repo}"
+            dir="$(mktemp -d)"
+            if ! git clone -q "https://x-access-token:${GH_TOKEN}@github.com/${OWNER}/${repo}.git" "$dir"; then
+              echo "::warning::${repo}: sem acesso (token não cobre o repo?)"; echo "::endgroup::"; continue
+            fi
+            cd "$dir"
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+              echo "${repo}: branch ${branch} já existe, pulando."; cd - >/dev/null; echo "::endgroup::"; continue
+            fi
+            # Arquivos que declaram a dependência git do extractor (`@vX` ou `rev/tag = "vX"`)
+            files=$(grep -rlE --include=pyproject.toml --exclude-dir=.git --exclude-dir=.venv \
+              -e 'learning-repository-template(\.git)?@v[0-9]' \
+              -e 'learning-repository-template.*(rev|tag)[[:space:]]*=[[:space:]]*"v[0-9]' . || true)
+            if [ -z "$files" ]; then
+              echo "::notice::${repo}: ainda não consome o pacote (migração inicial manual, ver PROPAGACAO.md)."
+              cd - >/dev/null; echo "::endgroup::"; continue
+            fi
+            git checkout -q -b "$branch"
+            for f in $files; do
+              sed -i -E \
+                -e "s#(learning-repository-template(\.git)?@)v[0-9][0-9A-Za-z.\-]*#\1${TAG}#g" \
+                -e "/learning-repository-template/ s#((rev|tag)[[:space:]]*=[[:space:]]*\")v[0-9][^\"]*\"#\1${TAG}\"#" \
+                "$f"
+              (cd "$(dirname "$f")" && uv lock --upgrade-package knowledge-extractor -q)
+            done
+            if git diff --quiet; then
+              echo "${repo}: já está em ${TAG}."; cd - >/dev/null; echo "::endgroup::"; continue
+            fi
+            git add -A
+            git commit -q -m "chore(deps): knowledge-extractor ${TAG}"
+            git push -q origin "$branch"
+            gh pr create -R "${OWNER}/${repo}" --base "$(git remote show origin | sed -n 's/.*HEAD branch: //p')" \
+              --head "$branch" --title "chore(deps): knowledge-extractor ${TAG}" \
+              --body "Bump automático do knowledge-extractor para **${TAG}** (template: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}). Revise o CI e o CHANGELOG do template antes do merge. Merge manual." \
+              || echo "::warning::${repo}: falha ao abrir PR"
+            cd - >/dev/null
+            echo "::endgroup::"
+          done

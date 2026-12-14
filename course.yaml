@@ -1,0 +1,106 @@
+# ==============================================================================
+# Declaração Canônica do Curso / Programa de Treinamento
+# ==============================================================================
+# Este arquivo é a Fonte Única de Verdade (SSOT) pedagógica e estrutural do curso.
+# Todas as ferramentas do knowledge-extractor (síntese, catalog_sync, file_normalizer,
+# scaffolds e prompts) leem este arquivo dinamicamente.
+# ==============================================================================
+
+version: "1.0"
+
+# Informações Gerais da Formação
+course:
+  id: "bootcamp-agentes-de-ia"
+  title: "Bootcamp Agentes de IA"
+  institution: "The Cloud Bootcamp"
+  platform: "TCB AI Platform (https://ai.thecloudbootcamp.com/learning/bootcamp-agentes-de-ia)"
+  degree_level: "Bootcamp"
+  workload: "15h"
+  track_role: "Engenharia de Agentes de IA / Claude Code / MCP / Claude Agent SDK"
+  status: "Em Andamento"
+  language: "pt-BR"
+
+  description: >
+    Bootcamp prático focado em Agentes de IA, Claude Code, contexto, skills,
+    spec-driven development, MCP (Model Context Protocol), times de agentes em
+    paralelo, Claude Agent SDK e agentes em produção.
+
+# Declaração dos Módulos da Formação
+# Cada chave corresponde ao slug da pasta em `modules/<slug>/`
+modules:
+  01-pre-requisitos:
+    id: "01"
+    name: "Pré-requisitos"
+    summary: "Preparação de ambiente, AI Workforce One HQ, Claude Pro/Code, Wispr Flow, AWS e GitHub."
+    portal_order: 1
+    previous_slugs: []
+    competencies:
+      - "Configurar AI Workforce One HQ e Claude Pro (Claude Code)"
+      - "Preparar contas AWS (plano Free) e GitHub"
+
+  02-encontros-ao-vivo:
+    id: "02"
+    name: "Gravações dos Encontros ao Vivo"
+    summary: "Gravações de boas-vindas, encontros ao vivo, office hours e mentorias."
+    portal_order: 2
+    previous_slugs: []
+    competencies:
+      - "Acompanhar alinhamentos ao vivo, office hours e mentorias"
+
+  03-semana-1-agentes-claude-code:
+    id: "03"
+    name: "Semana 1 · Agentes de IA e Claude Code do zero"
+    summary: "Fundamentos de agentes de IA, modelos, tokens, loop, tools, Claude Code, HQ, CLAUDE.md, .claude/agents/ e trilhas práticas na NovaPay."
+    portal_order: 3
+    previous_slugs: []
+    competencies:
+      - "Compreender o ciclo de um agente de IA (loop, tools e contexto)"
+      - "Operar o Claude Code no AI Workforce One HQ"
+      - "Configurar memória de projeto (CLAUDE.md) e subagentes (.claude/agents/)"
+      - "Executar projeto prático da trilha escolhida no cenário NovaPay"
+
+  04-semana-2-contexto-skills-spec-driven:
+    id: "04"
+    name: "Semana 2 · Contexto, skills e spec-driven"
+    summary: "Engenharia de contexto, criação e uso de skills e desenvolvimento orientado a especificações."
+    portal_order: 4
+    previous_slugs: []
+    competencies:
+      - "Estruturar contexto e skills reutilizáveis para agentes"
+      - "Aplicar fluxo spec-driven com agentes de IA"
+
+  05-semana-3-mcp:
+    id: "05"
+    name: "Semana 3 · MCP: o agente nas suas ferramentas"
+    summary: "Integração de agentes com ferramentas externas via Model Context Protocol (MCP)."
+    portal_order: 5
+    previous_slugs: []
+    competencies:
+      - "Conectar agentes a ferramentas e fontes externas usando MCP"
+
+  06-semana-4-time-agentes-paralelo:
+    id: "06"
+    name: "Semana 4 · Um time de agentes em paralelo"
+    summary: "Orquestração de múltiplos agentes trabalhando em paralelo."
+    portal_order: 6
+    previous_slugs: []
+    competencies:
+      - "Orquestrar times de agentes em paralelo"
+
+  07-semana-5-claude-agent-sdk:
+    id: "07"
+    name: "Semana 5 · O seu próprio agente com o Claude Agent SDK"
+    summary: "Construção de agentes customizados utilizando o Claude Agent SDK."
+    portal_order: 7
+    previous_slugs: []
+    competencies:
+      - "Desenvolver agentes próprios com o Claude Agent SDK"
+
+  08-semana-6-agente-producao:
+    id: "08"
+    name: "Semana 6 · Agente em produção + o seu agente final"
+    summary: "Implantação de agentes em produção e entrega do agente final."
+    portal_order: 8
+    previous_slugs: []
+    competencies:
+      - "Levar agentes de IA para produção com segurança e observabilidade"

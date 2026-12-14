@@ -1,0 +1,2 @@
+# Garante LF em scripts shell (essencial para execução no WSL2 após clone no Windows)
+*.sh text eol=lf

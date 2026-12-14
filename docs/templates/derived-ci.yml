@@ -1,0 +1,52 @@
+name: CI (Derivado)
+
+# Template canônico de CI para repositórios derivados consumidores do
+# knowledge-extractor-runner (ver docs/PROPAGACAO.md §1.2).
+# Não exige tools/knowledge-extractor/src/, tests/, grupo dev nem acesso ao
+# repositório privado learning-repository-template.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  gitleaks:
+    name: gitleaks (segredos)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  acervo:
+    name: acervo (course.yaml, notas e higiene)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+      - name: Validar sintaxe e estrutura de course.yaml
+        run: |
+          uv run --no-project --with pyyaml python -c "import pathlib, sys, yaml; p = pathlib.Path('course.yaml'); sys.exit('course.yaml não encontrado na raiz') if not p.is_file() else None; data = yaml.safe_load(p.read_text(encoding='utf-8')); assert isinstance(data, dict) and 'course' in data and 'modules' in data, 'course.yaml deve ser um mapeamento com as chaves course e modules'; print('course.yaml OK')"
+      - name: Validar codificação UTF-8 das notas Markdown
+        run: |
+          uv run --no-project python -c "import pathlib; mods = pathlib.Path('modules'); files = list(mods.rglob('*.md')) if mods.is_dir() else []; [f.read_text(encoding='utf-8') for f in files]; print(f'Markdown UTF-8 OK ({len(files)} arquivo(s))')"
+      - name: Verificar ausência de arquivos proibidos versionados
+        run: |
+          forbidden=$(git ls-files | grep -iE '(^|/)\.env(\.|$)|\.(mp4|mkv|wav|mp3)$|(^|/)frames/' | grep -vE '(^|/)\.env\.example$' || true)
+          if [ -n "$forbidden" ]; then
+            echo "::error::Arquivos proibidos versionados encontrados (.env, mídias ou frames/):"
+            echo "$forbidden"
+            exit 1
+          fi
+          echo "Nenhum arquivo proibido versionado."

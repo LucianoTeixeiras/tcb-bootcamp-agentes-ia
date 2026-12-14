@@ -1,0 +1,16 @@
+# Ambiente Python isolado para download de vídeos e playlists do YouTube (yt-dlp).
+# REQUISITO OBRIGATÓRIO: sincronizar e executar exclusivamente dentro do WSL2.
+#   uv sync --project tools/youtube-downloader
+
+[project]
+name = "youtube-downloader"
+version = "0.1.0"
+description = "Ferramenta utilitária baseada em yt-dlp para download de vídeos e playlists do YouTube no learning-repository-template (requer WSL2)."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "yt-dlp[curl-cffi,default]>=2026.10.26",
+]
+
+[tool.uv]
+package = false
